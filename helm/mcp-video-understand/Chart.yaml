@@ -1,0 +1,9 @@
+apiVersion: v2
+name: mcp-video-understand
+description: Remote MCP server that asks Gemini about YouTube videos via OpenRouter, secured with OAuth.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/johngrimes/mcp-video-understand
+sources:
+  - https://github.com/johngrimes/mcp-video-understand

@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "mcp-video-understand.labels" . | nindent 4 }}
+    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "mcp-video-understand.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mcp-video-understand.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # Lets an in-flight video call (often a minute or more) finish on rollout.
+      terminationGracePeriodSeconds: 300
+      securityContext:
+        runAsNonRoot: true
+        # The image's `bun` user; numeric so the kubelet can verify it is not root.
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: PUBLIC_URL
+              value: {{ required "config.PUBLIC_URL is required" .Values.config.PUBLIC_URL | quote }}
+            - name: OAUTH_ISSUER
+              value: {{ required "config.OAUTH_ISSUER is required" .Values.config.OAUTH_ISSUER | quote }}
+            {{- with .Values.config.VIDEO_MODEL }}
+            - name: VIDEO_MODEL
+              value: {{ . | quote }}
+            {{- end }}
+            - name: OPENROUTER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "openRouter.existingSecret is required" .Values.openRouter.existingSecret }}
+                  key: {{ .Values.openRouter.secretKey }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
