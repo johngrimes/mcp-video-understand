@@ -1,0 +1,31 @@
+# Container image. Required: CI sets it to the commit's image
+# (ghcr.io/johngrimes/mcp-video-understand:sha-<commit>) in the chart it publishes.
+image: ""
+imagePullPolicy: IfNotPresent
+imagePullSecrets: []
+
+replicaCount: 1
+
+# Environment variables (see the README's Configuration section).
+config:
+  # Public origin; the MCP endpoint is <PUBLIC_URL>/mcp, which is also the access tokens' audience.
+  PUBLIC_URL: ""
+  # Authorization server issuer; its keys are read from <OAUTH_ISSUER>/jwks.
+  OAUTH_ISSUER: ""
+  # OpenRouter model for every call; empty uses the server's default (~google/gemini-flash-latest).
+  VIDEO_MODEL: ""
+
+# The OpenRouter API key comes from an existing Secret, created out of band.
+openRouter:
+  existingSecret: ""
+  secretKey: OPENROUTER_API_KEY
+
+service:
+  port: 80
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

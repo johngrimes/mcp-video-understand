@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+# Every push publishes an image and a chart. Charts from main are <chart version>-main.<run>; charts
+# from other branches are 0.0.0-branch.<run>, which sort below every main chart, so a deployment that
+# follows the newest chart only picks a branch build up until main has published one.
+env:
+  PUBLISH: ${{ github.event_name == 'push' }}
+
+jobs:
+  test:
+    name: Type check and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun test
+
+  docker:
+    name: Docker image builds and starts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" -t mcp-video-understand:ci .
+      - name: Start the container and probe it
+        run: |
+          docker run -d --name mvu -p 3000:3000 \
+            -e PUBLIC_URL=http://localhost:3000 \
+            -e OAUTH_ISSUER=https://auth.example.org/t/gp/e/video-understand \
+            -e OPENROUTER_API_KEY=unused \
+            mcp-video-understand:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/healthz && break; sleep 1; done
+          docker logs mvu
+          curl -fsS http://localhost:3000/.well-known/oauth-protected-resource/mcp | grep -q '"resource":"http://localhost:3000/mcp"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3000/mcp)" = 401
+      - name: Stop
+        if: always()
+        run: docker rm -f mvu || true
+      - name: Push the image to GHCR
+        if: env.PUBLISH == 'true'
+        run: |
+          IMAGE="ghcr.io/${{ github.repository }}:sha-${GITHUB_SHA::7}"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag mcp-video-understand:ci "$IMAGE"
+          docker push "$IMAGE"
+
+  chart:
+    name: Lint and publish the Helm chart
+    needs: [test, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: azure/setup-helm@v4
+      - run: |
+          helm lint helm/mcp-video-understand \
+            --set config.PUBLIC_URL=https://video.example.org \
+            --set config.OAUTH_ISSUER=https://auth.example.org \
+            --set openRouter.existingSecret=openrouter \
+            --set image=ghcr.io/johngrimes/mcp-video-understand:sha-0000000
+      - name: Push the chart, pinned to this commit's image, to GHCR
+        if: env.PUBLISH == 'true'
+        run: |
+          IMAGE="ghcr.io/${{ github.repository }}:sha-${GITHUB_SHA::7}"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            VERSION="$(yq '.version' helm/mcp-video-understand/Chart.yaml)-main.${GITHUB_RUN_NUMBER}"
+          else
+            VERSION="0.0.0-branch.${GITHUB_RUN_NUMBER}"
+          fi
+          yq -i ".image = \"$IMAGE\"" helm/mcp-video-understand/values.yaml
+          helm package helm/mcp-video-understand --version "$VERSION" --app-version "sha-${GITHUB_SHA::7}" --destination /tmp/chart
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "/tmp/chart/mcp-video-understand-$VERSION.tgz" "oci://ghcr.io/${{ github.repository_owner }}/charts"
