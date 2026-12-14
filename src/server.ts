@@ -53,10 +53,19 @@ export function createApp(options: AppOptions): (request: Request) => Promise<Re
 	const mcp = createMcpHandler(() => createVideoServer(options), {
 		onerror: error => console.error("MCP handler error:", error),
 	});
+	// RFC 6750 §3.1: a request with no credentials gets a challenge without an error code. The SDK's
+	// gate would answer it with `invalid_token`.
+	const challenge = `Bearer scope="${MCP_SCOPE}", resource_metadata="${resourceMetadataUrl}"`;
 
 	return async request => {
 		const { pathname } = new URL(request.url);
 		if (pathname === mcpPath) {
+			if (!request.headers.has("authorization")) {
+				return Response.json(
+					{ error: "unauthorized", error_description: "Sign in to use this server" },
+					{ status: 401, headers: { "WWW-Authenticate": challenge } },
+				);
+			}
 			const auth = await gate(request);
 			if (auth instanceof Response) return auth;
 			return mcp.fetch(request, { authInfo: auth });

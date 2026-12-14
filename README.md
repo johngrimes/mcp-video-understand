@@ -34,9 +34,10 @@ the client, the video, the model, the token counts and the cost.
 
 Signet has dynamic client registration turned off, so each MCP client is registered in Signet first
 and given a client ID and secret. Claude's is `claude-video-understand`, with the redirect URIs
-`https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`; its
-secret is in the 1Password item "Signet - auth.grimes.id.au" (vault Lem), field
-`claude video-understand client secret`.
+`https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`. Signet
+stores only a hash of its secret; keep the secret in the 1Password item
+"Signet - auth.grimes.id.au" (vault Lem), field `claude video-understand client secret`, or rotate it
+in the Signet console.
 
 In Claude (claude.ai, Desktop or mobile), open Settings → Connectors → Add custom connector, enter
 `https://video-understand.grimes.id.au/mcp`, and under Advanced settings enter the client ID and
@@ -49,10 +50,10 @@ given access to the `video-understand` endpoint can sign in.
   ([RFC 9728](https://www.rfc-editor.org/rfc/rfc9728)) name `<PUBLIC_URL>/mcp` as the resource,
   `OAUTH_ISSUER` as the only authorization server, `video` as the scope and the `Authorization`
   header as the only way to send a token.
-- A request to `/mcp` without a valid token gets `401` with
-  `WWW-Authenticate: Bearer resource_metadata="<metadata URL>"` (plus `error="invalid_token"` when a
-  token was sent). A valid token without the `video` scope gets `403` with
-  `error="insufficient_scope"`.
+- A request to `/mcp` without an `Authorization` header gets `401` with
+  `WWW-Authenticate: Bearer scope="video", resource_metadata="<metadata URL>"`; one with an invalid
+  token gets the same challenge plus `error="invalid_token"`. A valid token without the `video`
+  scope gets `403` with `error="insufficient_scope"`.
 - An access token must be a JWT signed with an asymmetric algorithm by a key published at
   `<OAUTH_ISSUER>/jwks`, with `iss` equal to `OAUTH_ISSUER`, `aud` containing `<PUBLIC_URL>/mcp`,
   a `sub`, and an unexpired `exp`.

@@ -110,8 +110,14 @@ describe("protected resource metadata", () => {
 });
 
 describe("bearer gate", () => {
-	test("challenges a request without a token, naming the metadata", async () => {
+	test("challenges a request without a token, naming the metadata and no error code", async () => {
 		const res = await post();
+		expect(res.status).toBe(401);
+		expect(res.headers.get("www-authenticate")).toBe(`Bearer scope="video", resource_metadata="${PRM_URL}"`);
+	});
+
+	test("challenges a malformed Authorization header with invalid_token", async () => {
+		const res = await app()(new Request(RESOURCE, { method: "POST", headers: { Authorization: "Basic abc" } }));
 		expect(res.status).toBe(401);
 		expect(res.headers.get("www-authenticate")).toContain(`resource_metadata="${PRM_URL}"`);
 	});
