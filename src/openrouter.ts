@@ -28,7 +28,8 @@ export interface AskOptions {
 
 interface ResponsesResult {
 	model?: string;
-	error?: { message?: string } | null;
+	/** `metadata.raw` carries the provider's own error, e.g. why a video could not be read. */
+	error?: { message?: string; metadata?: { raw?: unknown } } | null;
 	output?: { content?: { type: string; text?: string }[] }[];
 	usage?: { input_tokens?: number; output_tokens?: number; cost?: number };
 }
@@ -70,7 +71,13 @@ export async function askAboutVideo(options: AskOptions): Promise<VideoAnswer> {
 		throw new Error(`OpenRouter HTTP ${res.status}: ${raw.slice(0, ERROR_EXCERPT)}`);
 	}
 	if (!res.ok || result.error) {
-		throw new Error(`OpenRouter HTTP ${res.status}: ${result.error?.message ?? raw.slice(0, ERROR_EXCERPT)}`);
+		const message = result.error?.message ?? raw.slice(0, ERROR_EXCERPT);
+		const providerError = result.error?.metadata?.raw;
+		const detail =
+			providerError === undefined
+				? ""
+				: ` (${(typeof providerError === "string" ? providerError : JSON.stringify(providerError)).slice(0, ERROR_EXCERPT)})`;
+		throw new Error(`OpenRouter HTTP ${res.status}: ${message}${detail}`);
 	}
 
 	const text = (result.output ?? [])

@@ -73,7 +73,8 @@ jobs:
           helm lint helm/mcp-video-understand \
             --set config.PUBLIC_URL=https://video.example.org \
             --set config.OAUTH_ISSUER=https://auth.example.org \
-            --set openRouter.existingSecret=openrouter
+            --set openRouter.existingSecret=openrouter \
+            --set image=ghcr.io/johngrimes/mcp-video-understand:sha-0000000
       - name: Push the chart, pinned to this commit's image, to GHCR
         if: env.PUBLISH == 'true'
         run: |

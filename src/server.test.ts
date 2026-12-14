@@ -116,6 +116,12 @@ describe("bearer gate", () => {
 		expect(res.headers.get("www-authenticate")).toBe(`Bearer scope="video", resource_metadata="${PRM_URL}"`);
 	});
 
+	test("treats an empty Authorization header as no credentials", async () => {
+		const res = await app()(new Request(RESOURCE, { method: "POST", headers: { Authorization: " " } }));
+		expect(res.status).toBe(401);
+		expect(res.headers.get("www-authenticate")).not.toContain("error=");
+	});
+
 	test("challenges a malformed Authorization header with invalid_token", async () => {
 		const res = await app()(new Request(RESOURCE, { method: "POST", headers: { Authorization: "Basic abc" } }));
 		expect(res.status).toBe(401);

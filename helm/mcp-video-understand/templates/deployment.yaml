@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: server
-          image: {{ .Values.image | quote }}
+          image: {{ required "image is required" .Values.image | quote }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http

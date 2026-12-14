@@ -36,6 +36,17 @@ describe("askAboutVideo", () => {
 		);
 	});
 
+	test("adds the provider's own error when OpenRouter passes it on", async () => {
+		await expect(
+			ask(
+				Response.json(
+					{ error: { message: "Provider returned error", metadata: { raw: "Video unavailable", provider_name: "Google AI Studio" } } },
+					{ status: 502 },
+				),
+			),
+		).rejects.toThrow("OpenRouter HTTP 502: Provider returned error (Video unavailable)");
+	});
+
 	test("refuses an answer with no text", async () => {
 		await expect(ask(Response.json({ output: [] }))).rejects.toThrow("The model returned no text");
 	});

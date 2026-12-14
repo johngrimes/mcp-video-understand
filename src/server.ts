@@ -60,7 +60,7 @@ export function createApp(options: AppOptions): (request: Request) => Promise<Re
 	return async request => {
 		const { pathname } = new URL(request.url);
 		if (pathname === mcpPath) {
-			if (!request.headers.has("authorization")) {
+			if (!request.headers.get("authorization")?.trim()) {
 				return Response.json(
 					{ error: "unauthorized", error_description: "Sign in to use this server" },
 					{ status: 401, headers: { "WWW-Authenticate": challenge } },

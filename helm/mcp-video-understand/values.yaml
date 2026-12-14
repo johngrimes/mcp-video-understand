@@ -1,6 +1,6 @@
-# Container image. CI pins this to the commit's image (ghcr.io/johngrimes/mcp-video-understand:sha-<commit>)
-# in the chart it publishes.
-image: ghcr.io/johngrimes/mcp-video-understand:latest
+# Container image. Required: CI sets it to the commit's image
+# (ghcr.io/johngrimes/mcp-video-understand:sha-<commit>) in the chart it publishes.
+image: ""
 imagePullPolicy: IfNotPresent
 imagePullSecrets: []
 

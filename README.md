@@ -35,9 +35,9 @@ the client, the video, the model, the token counts and the cost.
 Signet has dynamic client registration turned off, so each MCP client is registered in Signet first
 and given a client ID and secret. Claude's is `claude-video-understand`, with the redirect URIs
 `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`. Signet
-stores only a hash of its secret; keep the secret in the 1Password item
-"Signet - auth.grimes.id.au" (vault Lem), field `claude video-understand client secret`, or rotate it
-in the Signet console.
+stores only a hash of the secret; the reference deployment keeps the secret itself in the
+`signet-claude-client` Secret of the `video-understand` namespace (see gc-flux). If it is lost,
+rotate it in the Signet console.
 
 In Claude (claude.ai, Desktop or mobile), open Settings → Connectors → Add custom connector, enter
 `https://video-understand.grimes.id.au/mcp`, and under Advanced settings enter the client ID and
