@@ -18,5 +18,7 @@ export function youtubeWatchUrl(source: string): string | undefined {
 		const [, kind = "", rest] = url.pathname.split("/");
 		id = kind === "watch" ? url.searchParams.get("v") : ["shorts", "live", "embed", "v"].includes(kind) ? rest : null;
 	}
-	return id && /^[\w-]{6,}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : undefined;
+	// Video IDs are always 11 characters. Anything else is a broken link, and AI Studio reads
+	// YouTube's "video unavailable" page instead of refusing it: hundreds of thousands of tokens.
+	return id && /^[\w-]{11}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : undefined;
 }

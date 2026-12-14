@@ -22,6 +22,8 @@ describe("youtubeWatchUrl", () => {
 		"https://www.youtube.com/@somechannel",
 		"https://www.youtube.com/watch",
 		"https://www.youtube.com/watch?v=a",
+		"https://www.youtube.com/watch?v=xxxxxx",
+		"https://youtu.be/eaWC48jjTFY1",
 		"https://notyoutube.com/watch?v=eaWC48jjTFY",
 		"https://youtube.com.evil.example/watch?v=eaWC48jjTFY",
 		"ftp://youtube.com/watch?v=eaWC48jjTFY",
